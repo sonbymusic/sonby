@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"/>
+  <title>Mateo Music HM</title>
+
+  <!-- Font Awesome -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <style>
+    :root {
+      --primary: #ff3366;
+      --primary-hover: #ff5588;
+      --bg-dark: #12121c;
+      --bg-card: #1e1e2f;
+      --border: #292947;
+      --player-h: 80px;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      background: linear-gradient(135deg, var(--bg-card), var(--bg-dark));
+      color: #fff;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+      padding-bottom: var(--player-h); /* espacio para el player fijo */
+    }
+
+    /* Loader */
+    #loader {
+      position: fixed;
+      inset: 0;
+      background: var(--bg-dark);
+      display: flex; justify-content: center; align-items: center;
+      z-index: 9999;
+    }
+    .spinner {
+      border: 6px solid var(--border);
+      border-top: 6px solid var(--primary);
+      border-radius: 50%;
+      width: 60px; height: 60px;
+      animation: spin 1s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* Header */
+    header {
+      text-align: center;
+      padding: clamp(60px, 15vw, 100px) 20px 40px;
+      background: url('https://i.ibb.co/QFr09FJH/Black-Minimal-Motivation-Quote-Linked-In-Banner.png') center/cover no-repeat;
+      background-color: rgba(0,0,0,0.7);
+      background-blend-mode: multiply;
+      animation: fadeIn 1s ease-in;
+      position: relative;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-30px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    header h1 {
+      font-size: clamp(1.8rem, 6vw, 2.8rem);
+      color: #fff;
+      text-shadow: 0 2px 4px #000;
+    }
+    header p {
+      font-size: clamp(0.95rem, 3vw, 1.2rem);
+      color: #ccc;
+      margin-top: 10px;
+    }
+
+    /* Top buttons */
+    .top-buttons {
+      position: absolute;
+      top: 15px; left: 0; right: 0;
+      display: flex;
+      justify-content: space-between;
+      padding: 0 15px;
+    }
+    .btn {
+      background: var(--primary);
+      color: #fff;
+      border: none;
+      border-radius: 25px;
+      padding: 10px 18px;
+      font-size: clamp(0.8rem, 2.5vw, 0.95rem);
+      cursor: pointer;
+      display: flex; align-items: center; gap: 8px;
+      transition: background 0.3s, transform 0.2s;
+      text-decoration: none;
+      touch-action: manipulation;
+    }
+    .btn:hover { background: var(--primary-hover); transform: scale(1.05); }
+    .download-btn {
+      margin-top: 25px;
+      padding: 15px 30px;
+      font-size: clamp(1rem, 3.5vw, 1.2rem);
+      border-radius: 30px;
+      display: inline-block;
+    }
+
+    /* Sections */
+    section {
+      padding: 60px 20px;
+      max-width: 1100px;
+      margin: auto;
+      text-align: center;
+      animation: fadeInUp 1s ease;
+    }
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(40px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    section h2 {
+      color: var(--primary);
+      margin-bottom: 15px;
+      font-size: clamp(1.3rem, 4.5vw, 1.8rem);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Features */
+    .features {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 20px;
+      margin-top: 40px;
+    }
+    .feature {
+      background: var(--bg-card);
+      border-radius: 15px;
+      padding: 25px;
+      box-shadow: 0 0 15px #0005;
+      transition: transform 0.3s ease;
+    }
+    .feature:hover { transform: translateY(-6px); }
+    .feature i {
+      font-size: 2rem;
+      color: var(--primary);
+      margin-bottom: 12px;
+    }
+
+    /* Preview images */
+    .preview-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 20px;
+      margin-top: 30px;
+    }
+    .img-wrapper {
+      position: relative;
+      border-radius: 12px;
+      overflow: hidden;
+      background: var(--bg-dark);
+      aspect-ratio: 9 / 16;
+      box-shadow: 0 0 10px #0006;
+    }
+    .img-wrapper img {
+      width: 100%; height: 100%;
+      object-fit: cover;
+      opacity: 0;
+      transition: opacity 0.5s ease;
+      display: block;
+    }
+    .img-wrapper img.loaded { opacity: 1; }
+    .spinner-small {
+      position: absolute;
+      top: 50%; left: 50%;
+      width: 32px; height: 32px;
+      margin: -16px 0 0 -16px;
+      border: 3px solid var(--border);
+      border-top: 3px solid var(--primary);
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+
+    /* Music previews (cards) */
+    .music-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 20px;
+      margin-top: 30px;
+    }
+    .music-card {
+      background: var(--bg-card);
+      padding: 15px;
+      border-radius: 15px;
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      box-shadow: 0 0 12px #0005;
+      border: 1px solid transparent;
+    }
+    .music-card.active {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(255,51,102,0.15);
+    }
+    .music-card button.play-btn {
+      background: var(--primary);
+      border: none;
+      color: #fff;
+      border-radius: 50%;
+      width: 45px; height: 45px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      transition: background 0.3s;
+      flex-shrink: 0;
+    }
+    .music-card button.play-btn:hover { background: var(--primary-hover); }
+    .music-info { text-align: left; }
+    .music-info h4 { font-size: 1rem; margin-bottom: 4px; }
+    .music-info p { font-size: 0.85rem; color: #aaa; }
+
+    /* Player fijo inferior */
+    .player {
+      position: fixed; left: 0; right: 0; bottom: 0;
+      height: var(--player-h);
+      background: var(--bg-card);
+      border-top: 1px solid var(--border);
+      display: flex; align-items: center; gap: 12px;
+      padding: 10px 14px;
+      z-index: 999;
+      box-shadow: 0 -8px 24px rgba(0,0,0,0.35);
+    }
+    .ctrl-btn {
+      background: transparent; border: none; color: #fff; cursor: pointer;
+      width: 40px; height: 40px; display: grid; place-items: center;
+      border-radius: 50%;
+      transition: background 0.2s;
+    }
+    .ctrl-btn:hover { background: rgba(255,255,255,0.06); }
+    .play-main {
+      background: var(--primary); width: 48px; height: 48px;
+    }
+    .play-main:hover { background: var(--primary-hover); }
+
+    .player-title {
+      min-width: 120px; max-width: 260px; white-space: nowrap;
+      overflow: hidden; text-overflow: ellipsis; font-weight: 600; font-size: 0.9rem;
+    }
+    .timeline {
+      display: flex; align-items: center; gap: 8px; flex: 1;
+    }
+    .time {
+      font-size: 0.75rem; color: #bbb; min-width: 38px; text-align: center;
+    }
+    input[type="range"] {
+      -webkit-appearance: none; appearance: none;
+      width: 100%; height: 6px; background: #2b2b45; border-radius: 999px; outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none; appearance: none;
+      width: 16px; height: 16px; background: var(--primary); border-radius: 50%; border: 2px solid #fff;
+      box-shadow: 0 0 0 3px rgba(255,51,102,0.25);
+    }
+    input[type="range"]::-moz-range-track { background: #2b2b45; height: 6px; border-radius: 999px; }
+    input[type="range"]::-moz-range-thumb {
+      width: 16px; height: 16px; background: var(--primary); border-radius: 50%; border: 2px solid #fff;
+      box-shadow: 0 0 0 3px rgba(255,51,102,0.25);
+    }
+    .volume { width: 90px; display: flex; align-items: center; gap: 8px; }
+
+    /* Socials */
+    .socials {
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+      margin-top: 25px;
+      flex-wrap: wrap;
+    }
+    .socials a { color: var(--primary); font-size: 1.8rem; transition: color 0.3s; }
+    .socials a:hover { color: var(--primary-hover); }
+
+    /* Footer */
+    footer {
+      background: #101018;
+      padding: 25px 15px;
+      text-align: center;
+      font-size: 0.85rem;
+      color: #888;
+    }
+
+    @media (max-width: 480px) {
+      .player-title { display: none; } /* más espacio para la barra en móviles muy pequeños */
+      .volume { width: 72px; }
+    }
+    @media (max-width: 360px) {
+      .btn { padding: 8px 14px; font-size: 0.75rem; }
+      .download-btn { padding: 12px 20px; font-size: 0.95rem; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Loader -->
+<div id="loader"><div class="spinner"></div></div>
+
+<header>
+  <div class="top-buttons">
+    <a href="#" class="btn"><i class="fas fa-share-alt"></i> Compartir</a>
+    <a href="https://apk.e-droid.net/apk/app3196292-fdxocb.apk?v=5" download class="btn">
+      <i class="fas fa-download"></i> Descargar
+    </a>
+  </div>
+
+  <h1><i class="fas fa-music"></i> Mateo Music HM</h1>
+  <p>Música, videos y beats exclusivos. ¡Explora y comparte!</p>
+  <a href="https://apk.e-droid.net/apk/app3196292-fdxocb.apk?v=5" download class="btn download-btn">
+    <i class="fas fa-download"></i> Descargar App
+  </a>
+</header>
+
+<!-- Músicas (previos 30s) -->
+<section>
+  <h2><i data-lucide="music-2"></i> Escucha un previo</h2>
+  <p>Disfruta de un adelanto de 30 segundos de nuestras canciones.</p>
+
+  <div class="music-list" id="musicList">
+    <div class="music-card" data-src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" data-title="Beat Urbano">
+      <button class="play-btn" aria-label="Reproducir"><i class="icon" data-lucide="play"></i></button>
+      <div class="music-info">
+        <h4>Beat Urbano</h4>
+        <p>00:30 min</p>
+      </div>
+    </div>
+
+    <div class="music-card" data-src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3" data-title="Trap Vibes">
+      <button class="play-btn" aria-label="Reproducir"><i class="icon" data-lucide="play"></i></button>
+      <div class="music-info">
+        <h4>Trap Vibes</h4>
+        <p>00:30 min</p>
+      </div>
+    </div>
+
+    <div class="music-card" data-src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-3.mp3" data-title="Melodic Flow">
+      <button class="play-btn" aria-label="Reproducir"><i class="icon" data-lucide="play"></i></button>
+      <div class="music-info">
+        <h4>Melodic Flow</h4>
+        <p>00:30 min</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2><i class="fas fa-star"></i> ¿Por qué Mateo Music HM?</h2>
+  <div class="features">
+    <div class="feature"><i class="fas fa-headphones-alt"></i><h3>Escucha sin límites</h3><p>Música sin interrupciones.</p></div>
+    <div class="feature"><i class="fas fa-video"></i><h3>Sube tus videos</h3><p>Publica tus videoclips.</p></div>
+    <div class="feature"><i class="fas fa-guitar"></i><h3>Beats exclusivos</h3><p>Instrumentales originales.</p></div>
+    <div class="feature"><i class="fas fa-download"></i><h3>Modo Offline</h3><p>Escucha sin conexión después de descargarlo.</p></div>
+  </div>
+</section>
+
+<section>
+  <h2><i class="fas fa-image"></i> Vista previa de la app</h2>
+  <p>Explora cómo luce Mateo Music HM desde tu móvil.</p>
+  <div class="preview-grid">
+    <div class="img-wrapper"><div class="spinner-small"></div><img src="https://via.placeholder.com/300x550?text=Inicio" alt="Inicio"></div>
+    <div class="img-wrapper"><div class="spinner-small"></div><img src="https://via.placeholder.com/300x550?text=Videos" alt="Videos"></div>
+    <div class="img-wrapper"><div class="spinner-small"></div><img src="https://via.placeholder.com/300x550?text=Beats" alt="Beats"></div>
+    <div class="img-wrapper"><div class="spinner-small"></div><img src="https://via.placeholder.com/300x550?text=Perfil" alt="Perfil"></div>
+  </div>
+</section>
+
+<section>
+  <h2><i class="fas fa-share-alt"></i> Síguenos</h2>
+  <p>Noticias y contenido exclusivo:</p>
+  <div class="socials">
+    <a href="https://facebook.com" target="_blank" aria-label="Facebook"><i class="fab fa-facebook"></i></a>
+    <a href="https://instagram.com" target="_blank" aria-label="Instagram"><i class="fab fa-instagram"></i></a>
+    <a href="https://tiktok.com" target="_blank" aria-label="TikTok"><i class="fab fa-tiktok"></i></a>
+    <a href="https://youtube.com" target="_blank" aria-label="YouTube"><i class="fab fa-youtube"></i></a>
+  </div>
+</section>
+
+<footer>
+  © 2025 Mateo Music HM. Todos los derechos reservados.
+</footer>
+
+<!-- PLAYER FIJO INFERIOR -->
+<div class="player" role="region" aria-label="Reproductor">
+  <button id="btnPrev" class="ctrl-btn" aria-label="Pista anterior"><i data-lucide="skip-back"></i></button>
+
+  <button id="btnPlay" class="ctrl-btn play-main" aria-label="Reproducir/Pausar">
+    <i id="playIcon" data-lucide="play"></i>
+  </button>
+
+  <button id="btnNext" class="ctrl-btn" aria-label="Siguiente pista"><i data-lucide="skip-forward"></i></button>
+
+  <div class="player-title" id="playerTitle">Selecciona una canción</div>
+
+  <div class="timeline">
+    <span id="currentTime" class="time">0:00</span>
+    <input type="range" id="seekBar" value="0" min="0" max="100" step="1">
+    <span id="totalTime" class="time">0:30</span>
+  </div>
+
+  <div class="volume">
+    <i data-lucide="volume-2"></i>
+    <input type="range" id="volumeBar" value="80" min="0" max="100" step="1">
+  </div>
+</div>
+
+<!-- JS -->
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  // Loader
+  setTimeout(() => { document.getElementById("loader").style.display = "none"; }, 1000);
+
+  // Cargar imágenes con spinner
+  document.querySelectorAll(".img-wrapper").forEach(wrapper => {
+    const img = wrapper.querySelector("img");
+    const spinner = wrapper.querySelector(".spinner-small");
+    img.onload = () => { img.classList.add("loaded"); spinner.style.display = "none"; };
+    img.src = img.src;
+  });
+
+  // Inicializar íconos Lucide
+  lucide.createIcons();
+
+  // Player
+  const audio = new Audio();
+  let currentCard = null;
+
+  const musicCards = document.querySelectorAll(".music-card");
+  const btnPlay = document.getElementById("btnPlay");
+  const playIcon = document.getElementById("playIcon");
+  const playerTitle = document.getElementById("playerTitle");
+  const seekBar = document.getElementById("seekBar");
+  const currentTime = document.getElementById("currentTime");
+  const totalTime = document.getElementById("totalTime");
+  const volumeBar = document.getElementById("volumeBar");
+
+  let isPlaying = false;
+  let duration = 30;
+
+  function updatePlayIcon(state) {
+    playIcon.setAttribute("data-lucide", state ? "pause" : "play");
+    lucide.createIcons();
+  }
+
+  function formatTime(sec) {
+    const m = Math.floor(sec / 60);
+    const s = Math.floor(sec % 60).toString().padStart(2, "0");
+    return m + ":" + s;
+  }
+
+  // Selección de canción desde tarjetas
+  musicCards.forEach(card => {
+    card.querySelector(".play-btn").addEventListener("click", () => {
+      if (currentCard) currentCard.classList.remove("active");
+      card.classList.add("active");
+      currentCard = card;
+      const src = card.getAttribute("data-src");
+      const title = card.getAttribute("data-title");
+      audio.src = src;
+      audio.play();
+      isPlaying = true;
+      playerTitle.textContent = title;
+      updatePlayIcon(true);
+    });
+  });
+
+  // Botón play/pause
+  btnPlay.addEventListener("click", () => {
+    if (!audio.src) return;
+    if (isPlaying) {
+      audio.pause();
+      isPlaying = false;
+      updatePlayIcon(false);
+    } else {
+      audio.play();
+      isPlaying = true;
+      updatePlayIcon(true);
+    }
+  });
+
+  // Barra de progreso
+  audio.addEventListener("timeupdate", () => {
+    const percent = (audio.currentTime / duration) * 100;
+    seekBar.value = percent;
+    currentTime.textContent = formatTime(audio.currentTime);
+  });
+
+  seekBar.addEventListener("input", () => {
+    audio.currentTime = (seekBar.value / 100) * duration;
+  });
+
+  // Volumen
+  volumeBar.addEventListener("input", () => {
+    audio.volume = volumeBar.value / 100;
+  });
+
+  // Fin de preview
+  audio.addEventListener("ended", () => {
+    isPlaying = false;
+    updatePlayIcon(false);
+  });
+});
+</script>
+
+</body>
+</html>
